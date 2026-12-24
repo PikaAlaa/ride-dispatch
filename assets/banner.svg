@@ -1,12 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 240" preserveAspectRatio="xMidYMid slice">
   <defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#14213d"/><stop offset="1" stop-color="#0b7a75"/></linearGradient></defs>
   <rect width="1600" height="240" fill="url(#s)"/>
-  <circle cx="1280" cy="70" r="30" fill="#ffa414"/>
+  <circle cx="1300" cy="104" r="20" fill="#ffa414"/>
   <path d="M940 200l130-120 130 120zM1120 200l90-80 90 80z" fill="#0d1a33" opacity=".55"/>
   <path d="M0 200V150h70v-40h60v50h50V90h20V70h12v20h20v110h60v-60h80v60h70v-80h50v80zM1360 200v-70h60v30h50v-60h50v50h80v50z" fill="#0d1a33" opacity=".7"/>
-  <rect y="200" width="1600" height="40" fill="#0a1226"/>
-  <path d="M0 220H1600" stroke="#fff" stroke-width="3" stroke-dasharray="40 30" opacity=".5"/>
-  <g transform="translate(640 158)"><path d="M0 40V24l24-4L44 0h62l24 20 24 6v14z" fill="#ffa414"/><path d="M50 6h24v14H36zM80 6h23l16 14H80z" fill="#14213d"/><circle cx="34" cy="42" r="12" fill="#0a1226" stroke="#fff" stroke-width="4"/><circle cx="122" cy="42" r="12" fill="#0a1226" stroke="#fff" stroke-width="4"/></g>
-  <text x="800" y="70" fill="#fff" font-family="Segoe UI, Arial, sans-serif" font-size="40" font-weight="700" text-anchor="middle">Rides across Cairo</text>
-  <text x="800" y="104" fill="#cfe9e6" font-family="Segoe UI, Arial, sans-serif" font-size="20" text-anchor="middle">Image served from Amazon S3</text>
+  <rect y="164" width="1600" height="76" fill="#0a1226"/>
+  <path d="M0 169H1600" stroke="#fff" stroke-width="3" stroke-dasharray="40 30" opacity=".5"/>
+  <g transform="translate(400 112)"><path d="M0 40V24l24-4L44 0h62l24 20 24 6v14z" fill="#ffa414"/><path d="M50 6h24v14H36zM80 6h23l16 14H80z" fill="#14213d"/><circle cx="34" cy="42" r="12" fill="#0a1226" stroke="#fff" stroke-width="4"/><circle cx="122" cy="42" r="12" fill="#0a1226" stroke="#fff" stroke-width="4"/></g>
+  <text x="800" y="112" fill="#fff" font-family="Segoe UI, Arial, sans-serif" font-size="40" font-weight="700" text-anchor="middle">Rides across Cairo</text>
+  <text x="800" y="142" fill="#cfe9e6" font-family="Segoe UI, Arial, sans-serif" font-size="20" text-anchor="middle">Image served from Amazon S3</text>
 </svg>
