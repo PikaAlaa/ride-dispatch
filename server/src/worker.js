@@ -5,6 +5,7 @@ const crypto = require('crypto');
 const Redis = require('ioredis');
 const config = require('./config');
 const db = require('./db');
+const pqc = require('./pqc');
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const log = (level, msg, extra = {}) => console.log(JSON.stringify({ level, msg, ...extra }));
@@ -21,28 +22,29 @@ function receiptNumber(tripId, date = new Date()) {
   return `RCP-${day}-${tripId.slice(0, 8).toUpperCase()}`;
 }
 
-async function handle(job) {
+async function handle(job, pqKeys) {
   const trip = await db.getTrip(job.trip_id);
   if (!trip) throw new Error('trip not found');
   if (trip.status === 'paid') return;
   const providerRef = await chargeCard(job);
   const receiptNo = receiptNumber(trip.id);
+  const body = {
+    receipt_no: receiptNo,
+    trip_id: trip.id,
+    rider: trip.rider_id,
+    driver: trip.driver_id,
+    distance_km: Number(trip.distance_km),
+    duration_min: trip.duration_min,
+    surge: Number(trip.surge),
+    total_egp: job.amount_egp,
+    paid_with: 'card on file',
+  };
   await db.recordPayment({
     tripId: trip.id,
     amount: job.amount_egp,
     providerRef,
     receiptNo,
-    body: {
-      receipt_no: receiptNo,
-      trip_id: trip.id,
-      rider: trip.rider_id,
-      driver: trip.driver_id,
-      distance_km: Number(trip.distance_km),
-      duration_min: trip.duration_min,
-      surge: Number(trip.surge),
-      total_egp: job.amount_egp,
-      paid_with: 'card on file',
-    },
+    body: pqKeys ? await pqc.seal(body, pqKeys.publicKey, trip.id) : body,
   });
   log('info', 'payment captured', { trip_id: trip.id, amount_egp: job.amount_egp, receipt_no: receiptNo });
 }
@@ -51,7 +53,8 @@ async function main() {
   const redis = new Redis(config.redisUrl, { maxRetriesPerRequest: null });
   redis.on('error', (err) => log('warn', 'redis error', { err: err.message }));
   await db.init();
-  log('info', 'worker started', { queue: config.queueKey });
+  const pqKeys = await pqc.keysFromSeed(config.pqSeed);
+  log('info', 'worker started', { queue: config.queueKey, receipt_encryption: pqKeys ? pqc.ALG : 'off' });
 
   let running = true;
   const stop = () => { running = false; };
@@ -71,7 +74,7 @@ async function main() {
     let job;
     try {
       job = JSON.parse(item[1]);
-      await handle(job);
+      await handle(job, pqKeys);
     } catch (err) {
       if (!job) { log('error', 'bad job dropped', { err: err.message }); continue; }
       job.attempts = (job.attempts || 0) + 1;

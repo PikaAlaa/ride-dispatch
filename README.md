@@ -17,6 +17,8 @@ What the mock shows from the case study:
 - **Geospatial matching** — drivers report every 4 s into a Redis GEO index; `GEOSEARCH` finds the nearest free driver.
 - **Trip & dynamic pricing** — ETA, fare estimate and a zone-based surge multiplier (demand ÷ supply).
 - **Payments & receipts** — trip completion returns immediately; a queue worker bills the card and writes the receipt (retries + dead-letter list).
+- **Bonus: post-quantum decryption** — receipts are sealed with ML-KEM-768 + AES-256-GCM before they reach PostgreSQL and decrypted by the API on read (`server/src/pqc.js`).
+- **Bonus: S3 + Lambda** — site images come from a private S3 bucket; a Lambda function emails an alert on server errors or a map outage (`infra/05-bonus.sh`).
 - **Platform** — circuit breaker around the map API, masked phone numbers, per-route latency with the caller's country.
 
 ## Run it on your laptop
@@ -40,6 +42,7 @@ MY_IP=<your public IP> ./02-network.sh       # Step 2: VPC, subnets, NAT, securi
 ./03-compute.sh                              # Step 2: ECR, logs, DB password, 4 instances
 (cd .. && ./deploy/release.sh)               # first deploy + smoke test
 ./04-github-oidc.sh <owner> <repo>           # Step 3: keyless deploy role for GitHub Actions
+ALERT_EMAIL=<you@example.com> ./05-bonus.sh  # Bonus: post-quantum key, S3 images, Lambda alert
 # ... Cloudflare (Step 4) and monitoring (Step 5): see the Implementation Guide
 ./99-cleanup.sh --with-iam                   # Step 5: delete everything
 ```
@@ -57,5 +60,5 @@ scripts/    smoke.sh (CI), attacks.sh (WAF test), load.sh (monitoring traffic)
 ## Security notes
 
 - No AWS access keys anywhere: people use IAM users in scoped groups, servers use instance roles, GitHub uses OIDC.
-- Secrets (database password, tunnel token) live in SSM Parameter Store and are read at deploy time.
+- Secrets (database password, tunnel token, post-quantum key seed) live in SSM Parameter Store and are read at deploy time.
 - Run `scripts/attacks.sh` only against your own domain.

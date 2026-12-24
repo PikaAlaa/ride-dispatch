@@ -29,6 +29,9 @@ module.exports = {
   demoUser: env.DEMO_USER || '',
   demoPin: env.DEMO_PIN || '',
 
+  // 64-byte ML-KEM key seed in hex. Empty = receipts are stored unencrypted.
+  pqSeed: env.PQ_SEED || '',
+
   queueKey: 'queue:payments',
   deadQueueKey: 'queue:payments:dead',
   maxPaymentAttempts: 3,

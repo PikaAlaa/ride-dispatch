@@ -1,11 +1,12 @@
 // Small circuit breaker for third-party calls (map API).
 // CLOSED -> (N failures) -> OPEN -> (after resetMs) -> HALF_OPEN -> success closes it.
 class CircuitBreaker {
-  constructor({ failureThreshold = 3, resetMs = 10000, timeoutMs = 1500, now = Date.now } = {}) {
+  constructor({ failureThreshold = 3, resetMs = 10000, timeoutMs = 1500, now = Date.now, onOpen = () => {} } = {}) {
     this.failureThreshold = failureThreshold;
     this.resetMs = resetMs;
     this.timeoutMs = timeoutMs;
     this.now = now;
+    this.onOpen = onOpen;
     this.state = 'CLOSED';
     this.failures = 0;
     this.openedAt = 0;
@@ -37,6 +38,7 @@ class CircuitBreaker {
         this.state = 'OPEN';
         this.openedAt = this.now();
         this.stats.opened += 1;
+        this.onOpen(err);
       }
       this.stats.fallbacks += 1;
       return fallback(err);

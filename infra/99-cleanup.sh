@@ -33,6 +33,15 @@ for eip in $(aws ec2 describe-addresses --filters "$F_PROJECT" --query 'Addresse
   aws ec2 release-address --allocation-id "$eip" && echo "released $eip"
 done
 
+say "Bonus: S3 bucket, S3 endpoint, Lambda alert, SNS topic"
+BUCKET="ride-assets-$ACCOUNT_ID"
+aws s3 rb "s3://$BUCKET" --force >/dev/null 2>&1 && echo "deleted bucket $BUCKET"
+for ep in $(aws ec2 describe-vpc-endpoints --filters "$F_PROJECT" --query 'VpcEndpoints[].VpcEndpointId' --output text); do
+  aws ec2 delete-vpc-endpoints --vpc-endpoint-ids "$ep" >/dev/null && echo "deleted $ep"
+done
+aws lambda delete-function --function-name ride-alert >/dev/null 2>&1 && echo "deleted lambda ride-alert"
+aws sns delete-topic --topic-arn "arn:aws:sns:$AWS_REGION:$ACCOUNT_ID:ride-alerts" 2>/dev/null && echo "deleted topic ride-alerts"
+
 VPC=$(vpc_id)
 if [ "$VPC" != "None" ] && [ -n "$VPC" ]; then
   F_VPC="Name=vpc-id,Values=$VPC"
@@ -74,10 +83,10 @@ say "ECR repositories, log groups, parameters, alarms, key pair"
 for repo in ride-client ride-server; do
   aws ecr delete-repository --repository-name "$repo" --force >/dev/null 2>&1 && echo "deleted ecr $repo"
 done
-for group in /ride/client /ride/server /ride/db; do
+for group in /ride/client /ride/server /ride/db /aws/lambda/ride-alert; do
   aws logs delete-log-group --log-group-name "$group" 2>/dev/null && echo "deleted log group $group"
 done
-for p in /ride/db/password /ride/client/tunnel-token; do
+for p in /ride/db/password /ride/client/tunnel-token /ride/server/pq-seed; do
   aws ssm delete-parameter --name "$p" >/dev/null 2>&1 && echo "deleted parameter $p"
 done
 ALARMS=$(aws cloudwatch describe-alarms --alarm-name-prefix ride- --query 'MetricAlarms[].AlarmName' --output text)
@@ -106,7 +115,7 @@ if [ "$WITH_IAM" = "--with-iam" ]; then
     done
     aws iam delete-policy --policy-arn "$arn" 2>/dev/null && echo "deleted policy $group-policy"
   done
-  for role in ride-client-role ride-server-role ride-db-role ride-jump-role ride-github-deploy; do
+  for role in ride-client-role ride-server-role ride-db-role ride-jump-role ride-github-deploy ride-alert-role; do
     aws iam remove-role-from-instance-profile --instance-profile-name "$role" --role-name "$role" 2>/dev/null
     aws iam delete-instance-profile --instance-profile-name "$role" 2>/dev/null
     for arn in $(aws iam list-attached-role-policies --role-name "$role" \
@@ -127,6 +136,8 @@ echo "- Elastic IPs:";    aws ec2 describe-addresses --filters "$F_PROJECT" --qu
 echo "- VPCs:";           aws ec2 describe-vpcs --filters "Name=tag:Name,Values=ride-vpc" --query 'Vpcs[].VpcId' --output text
 echo "- ECR repos:";      aws ecr describe-repositories --query 'repositories[?starts_with(repositoryName,`ride-`)].repositoryName' --output text
 echo "- log groups:";     aws logs describe-log-groups --log-group-name-prefix /ride/ --query 'logGroups[].logGroupName' --output text
+echo "- bonus bucket:";   aws s3api list-buckets --query 'Buckets[?starts_with(Name,`ride-assets-`)].Name' --output text
+echo "- bonus lambda:";   aws lambda list-functions --query 'Functions[?FunctionName==`ride-alert`].FunctionName' --output text
 echo "- parameters:";     aws ssm describe-parameters --parameter-filters "Key=Name,Option=BeginsWith,Values=/ride/" --query 'Parameters[].Name' --output text
 echo
 echo "Still to do by hand: delete the Cloudflare tunnel, DNS record, WAF/rate-limit rules and"

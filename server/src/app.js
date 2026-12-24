@@ -8,6 +8,7 @@ const pricing = require('./pricing');
 const privacy = require('./privacy');
 const maps = require('./maps');
 const metrics = require('./metrics');
+const pqc = require('./pqc');
 
 const PLACES = [
   { name: 'Tahrir Square', lng: 31.2357, lat: 30.0444 },
@@ -29,7 +30,7 @@ function parsePoint(p) {
 const isUuid = (s) => /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(s);
 const isId = (s) => typeof s === 'string' && /^[\w.-]{1,40}$/.test(s);
 
-function createApp({ redis, db }) {
+function createApp({ redis, db, pqKeys = null }) {
   const app = express();
   app.disable('x-powered-by');
   app.use(express.json({ limit: '10kb' }));
@@ -165,7 +166,10 @@ function createApp({ redis, db }) {
     if (!isUuid(req.params.id)) return res.status(400).json({ error: 'invalid trip id' });
     const receipt = await db.getReceipt(req.params.id);
     if (!receipt) return res.status(404).json({ error: 'receipt not ready yet' });
-    res.json(receipt);
+    if (!pqc.isSealed(receipt.body)) return res.json({ ...receipt, encryption: 'none' });
+    if (!pqKeys) throw new Error('receipt is sealed but PQ_SEED is not set');
+    const body = await pqc.open(receipt.body, pqKeys.secretKey, req.params.id.toLowerCase());
+    res.json({ ...receipt, body, encryption: pqc.ALG });
   }));
 
   // ---- small extras used by the security tests -------------------------------

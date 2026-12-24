@@ -32,6 +32,8 @@ services:
       APP_REGION: local
       APP_VERSION: ${APP_VERSION:-dev}
       SIM_DRIVERS: "25"
+      # Public test value for laptops and CI only. AWS uses a random seed from Parameter Store.
+      PQ_SEED: ${PQ_SEED:-0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef}
     depends_on:
       redis: { condition: service_healthy }
       db: { condition: service_healthy }
@@ -50,6 +52,7 @@ services:
     build: ./client
     environment:
       API_UPSTREAM: server:3000
+      ASSETS_HOST: ${ASSETS_HOST:-}
     ports:
       - "8080:80"
     depends_on:

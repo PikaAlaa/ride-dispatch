@@ -1,5 +1,5 @@
 # Rendered at container start by the official nginx image (envsubst).
-# Only ${API_UPSTREAM} is replaced; nginx variables such as $host are left alone.
+# Only ${API_UPSTREAM} and ${ASSETS_HOST} are replaced; nginx variables such as $host are left alone.
 server {
   listen 80;
   server_name _;
@@ -27,6 +27,22 @@ server {
     proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
     proxy_connect_timeout 3s;
     proxy_read_timeout 15s;
+  }
+
+  # Site images live in a private S3 bucket that only this VPC can read.
+  # If S3 is unavailable (or not configured), a built-in image is served instead.
+  location /assets/ {
+    resolver 127.0.0.11 valid=60s ipv6=off;
+    set $assets_host "${ASSETS_HOST}";
+    error_page 403 404 500 502 503 504 =200 /fallback/banner.svg;
+    if ($assets_host = "") { return 404; }
+    proxy_pass https://$assets_host$uri;
+    proxy_ssl_server_name on;
+    proxy_set_header Host $assets_host;
+    proxy_set_header Cookie "";
+    proxy_set_header Authorization "";
+    proxy_intercept_errors on;
+    proxy_connect_timeout 3s;
   }
 
   location = /admin {

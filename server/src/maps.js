@@ -4,7 +4,13 @@
 const { CircuitBreaker } = require('./breaker');
 const { haversineKm } = require('./geo');
 
-const breaker = new CircuitBreaker({ failureThreshold: 3, resetMs: 10000, timeoutMs: 1500 });
+const breaker = new CircuitBreaker({
+  failureThreshold: 3,
+  resetMs: 10000,
+  timeoutMs: 1500,
+  // This log line is what triggers the Lambda email alert (infra/05-bonus.sh).
+  onOpen: (err) => console.log(JSON.stringify({ level: 'warn', msg: 'map circuit opened', err: err.message })),
+});
 let forceFailure = false;
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

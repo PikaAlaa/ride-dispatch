@@ -8,6 +8,7 @@ const geo = require('../src/geo');
 const metrics = require('../src/metrics');
 const { CircuitBreaker } = require('../src/breaker');
 const { receiptNumber } = require('../src/worker');
+const pqc = require('../src/pqc');
 
 test('surge is 1x when supply covers demand', () => {
   assert.equal(pricing.surgeMultiplier(0, 0), 1);
@@ -96,4 +97,23 @@ test('circuit breaker treats slow calls as failures', async () => {
   const slow = () => new Promise((r) => setTimeout(() => r('late'), 200));
   assert.equal(await cb.exec(slow, () => 'fallback'), 'fallback');
   assert.equal(cb.currentState(), 'OPEN');
+});
+
+test('post-quantum receipt: sealed text hides the data and only the right key and trip open it', async () => {
+  const keys = await pqc.keysFromSeed('ab'.repeat(64));
+  const other = await pqc.keysFromSeed('cd'.repeat(64));
+  const body = { rider: 'rider-web', total_egp: 116 };
+  const box = await pqc.seal(body, keys.publicKey, 'trip-1');
+  assert.ok(pqc.isSealed(box));
+  assert.ok(!JSON.stringify(box).includes('rider-web'));
+  assert.deepEqual(await pqc.open(box, keys.secretKey, 'trip-1'), body);
+  await assert.rejects(pqc.open(box, other.secretKey, 'trip-1'));
+  await assert.rejects(pqc.open(box, keys.secretKey, 'trip-2'));
+  const flipped = { ...box, data: (box.data[0] === 'A' ? 'B' : 'A') + box.data.slice(1) };
+  await assert.rejects(pqc.open(flipped, keys.secretKey, 'trip-1'));
+});
+
+test('post-quantum key seed: empty means off, malformed is refused', async () => {
+  assert.equal(await pqc.keysFromSeed(''), null);
+  await assert.rejects(pqc.keysFromSeed('1234'));
 });

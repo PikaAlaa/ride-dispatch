@@ -138,7 +138,8 @@
   async function pollReceipt(id, tries) {
     try {
       const r = await api('/rides/' + id + '/receipt');
-      $('r-status').textContent = 'Paid · ' + r.receipt_no;
+      $('r-status').textContent = 'Paid · ' + r.receipt_no +
+        (r.encryption && r.encryption !== 'none' ? ' · decrypted with ' + r.encryption : '');
       $('r-body').textContent = JSON.stringify(r.body, null, 2);
       show('r-body', true);
     } catch (e) {

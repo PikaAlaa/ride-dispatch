@@ -13,6 +13,7 @@
     "node": ">=20"
   },
   "dependencies": {
+    "@noble/post-quantum": "^0.8.1",
     "express": "^4.21.2",
     "ioredis": "^5.4.2",
     "pg": "^8.13.1"

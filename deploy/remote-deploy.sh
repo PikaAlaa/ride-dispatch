@@ -61,7 +61,8 @@ start_client() { # start_client <image>
   docker rm -f ride-client >/dev/null 2>&1 || true
   # shellcheck disable=SC2046
   docker run -d --name ride-client --network ride-net --restart unless-stopped \
-    -p 80:80 -e "API_UPSTREAM=$SERVER_IP:3000" $(logs client nginx) "$1" >/dev/null
+    -p 80:80 -e "API_UPSTREAM=$SERVER_IP:3000" \
+    -e "ASSETS_HOST=ride-assets-${REGISTRY%%.*}.s3.$REGION.amazonaws.com" $(logs client nginx) "$1" >/dev/null
 }
 
 case "$TIER" in
@@ -72,6 +73,8 @@ case "$TIER" in
 
     DB_PASSWORD=$(param /ride/db/password)
     [ -n "$DB_PASSWORD" ] || { echo "!! parameter /ride/db/password is missing"; exit 1; }
+    # Post-quantum receipt key (bonus). Missing parameter = feature off.
+    PQ_SEED=$(param /ride/server/pq-seed)
     cat > /opt/ride/server.env <<EOF
 REDIS_URL=redis://ride-redis:6379
 DB_HOST=$DB_IP
@@ -81,6 +84,7 @@ DB_PASSWORD=$DB_PASSWORD
 APP_REGION=$REGION
 APP_VERSION=$TAG
 SIM_DRIVERS=25
+PQ_SEED=$PQ_SEED
 EOF
 
     # Redis keeps running across deploys (driver positions live there).

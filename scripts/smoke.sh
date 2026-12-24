@@ -83,6 +83,7 @@ for i in $(seq 1 30); do
   sleep 1
 done
 pass "worker billed the trip and wrote the receipt"
+case "$out" in *ML-KEM-768*) say "  info receipt was decrypted with ML-KEM-768" ;; *) say "  info receipt encryption is off" ;; esac
 
 out=$(http GET "$API/admin/stats")
 case "$out" in 200*map_api*) pass "ops stats available" ;; 302*|401*|403*) pass "ops stats protected at the edge (${out%% *})" ;; *) fail "admin stats -> $out" ;; esac

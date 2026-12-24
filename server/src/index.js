@@ -2,6 +2,7 @@
 const Redis = require('ioredis');
 const config = require('./config');
 const db = require('./db');
+const pqc = require('./pqc');
 const simulator = require('./simulator');
 const { createApp } = require('./app');
 
@@ -10,7 +11,8 @@ async function main() {
   redis.on('error', (err) => console.error(JSON.stringify({ level: 'warn', msg: 'redis error', err: err.message })));
 
   await db.init();
-  const app = createApp({ redis, db });
+  const pqKeys = await pqc.keysFromSeed(config.pqSeed);
+  const app = createApp({ redis, db, pqKeys });
   const server = app.listen(config.port, '0.0.0.0', () => {
     console.log(JSON.stringify({
       level: 'info', msg: 'api listening', port: config.port, region: config.region, version: config.version,
